@@ -17,6 +17,9 @@
 %%% Whoever offers this mechanism does the Kerberos part of it, in the fun
 %%% that it returns from check_password_fun(<<"GSSAPI">>, State). It is called
 %%% with what the client sent, and returns another one for the next message.
+%%%
+%%% The ExtraInfo that may come with the user is sasl2_extra_auth_info in the
+%%% state that handle_auth_success/4 gets, with SASL as well as with SASL2.
 -module(xmpp_sasl_gssapi).
 -behaviour(xmpp_sasl).
 
@@ -25,6 +28,7 @@
 -type step_fun() :: fun((ClientIn :: binary()) ->
 			    {continue, ServerOut :: binary(), step_fun()} |
 			    {ok, User :: binary(), AuthModule :: module()} |
+			    {ok, User :: binary(), AuthModule :: module(), ExtraInfo :: term()} |
 			    {error, error_reason()}).
 -type error_reason() :: {atom(), binary()}.
 -export_type([step_fun/0, error_reason/0]).
@@ -43,6 +47,9 @@ mech_step(Step, ClientIn) when is_function(Step, 1) ->
 	{ok, User, AuthModule} ->
 	    %% The fun has seen what the client asked for, and this is the answer
 	    {ok, [{username, User}, {authzid, User}, {auth_module, AuthModule}]};
+	{ok, User, AuthModule, ExtraInfo} ->
+	    {ok, [{username, User}, {authzid, User}, {auth_module, AuthModule},
+		  {extra_info, ExtraInfo}]};
 	{error, Reason} ->
 	    {error, Reason}
     end;

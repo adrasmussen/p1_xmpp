@@ -1048,8 +1048,9 @@ process_sasl_success(Props, ServerOut,
 		       sasl_mech := Mech} = State) ->
     User = identity(Props),
     AuthModule = proplists:get_value(auth_module, Props),
+    ExtraAuthInfo = proplists:get_value(extra_info, Props),
     Socket1 = xmpp_socket:reset_stream(Socket),
-    State0 = State#{socket => Socket1},
+    State0 = State#{socket => Socket1, sasl2_extra_auth_info => ExtraAuthInfo},
     State1 = try callback(handle_auth_success, User, Mech, AuthModule, State0)
 	     catch _:{?MODULE, undef} -> State
 	     end,
@@ -1061,7 +1062,8 @@ process_sasl_success(Props, ServerOut,
 		true -> State2;
 		false ->
 		    State3 = update_parser_limits(State2),
-		    State4 = map_remove_keys(State3, [sasl_state, sasl_mech, sasl_channel_bindings]),
+		    State4 = map_remove_keys(State3, [sasl_state, sasl_mech, sasl_channel_bindings,
+						      sasl2_extra_auth_info]),
 		    State4#{stream_id => xmpp_stream:new_id(),
 			    stream_authenticated => true,
 			    stream_header_sent => false,
